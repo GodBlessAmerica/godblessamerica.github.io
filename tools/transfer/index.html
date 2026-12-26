@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="God Bless America 在线工具箱">
+  <title>双人互传 · 在线工具箱</title>
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https:; base-uri 'none'; form-action 'none'">
+  <style>
+    :root { color-scheme: light; --background:#f4f7fb; --surface:#fff; --text:#172033; --muted:#667085; --primary:#2563eb; --primary-soft:#eff6ff; --border:#e4e9f2; --shadow:0 16px 45px rgba(31,41,55,.08); }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; padding:56px 22px; color:var(--text); background:radial-gradient(circle at top left,#e8f1ff 0,transparent 32%),var(--background); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; }
+    .container { width:min(100%,1040px); margin:0 auto; }
+    header { margin-bottom:32px; }
+    h1 { margin:0 0 12px; font-size:clamp(30px,5vw,44px); letter-spacing:-.04em; }
+    .intro { max-width:680px; margin:0; color:var(--muted); font-size:16px; line-height:1.8; }
+
+.container{max-width:830px}
+a{color:var(--primary);text-decoration:none}
+header{margin:24px 0}
+section{background:white;border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:22px;margin:18px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,textarea,button{font:inherit;padding:12px;border:1px solid var(--border);border-radius:10px;max-width:100%;color:inherit}
+input{flex:1;min-width:160px}
+textarea{width:100%;resize:vertical;margin-bottom:10px}
+button{background:var(--primary-soft);color:var(--primary);cursor:pointer;font-weight:600}
+button.main{background:var(--primary);color:white}
+button:disabled{opacity:.5;cursor:default}
+p,summary{color:var(--muted);line-height:1.7;font-size:14px}
+summary{cursor:pointer}
+h2{font-size:19px;margin:0 0 16px}
+#status{background:var(--primary-soft);color:#194cb6;border-radius:10px;padding:12px;margin:16px 0 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:280px;overflow:auto}
+#received{overflow-wrap:anywhere}
+@media(max-width:560px){body{padding:24px 14px}section{padding:16px}#code{flex-basis:100%}}
+</style></head>
+<body><main class="container">
+<a href="../">← 在线工具箱</a>
+<header><h1>双人互传</h1><p class="intro">两台设备打开本页，使用同一中继和一次性口令。文字和文件在浏览器内加密，双方请保持页面在前台。</p></header>
+<section><h2>连接设备</h2>
+<div id="setup">
+<div class="row"><input id="code" aria-label="一次性口令" autocomplete="off" spellcheck="false" placeholder="生成或粘贴 32 位随机口令"><button id="generate">生成口令</button><button id="copy">复制</button></div>
+<p>一方生成口令，通过可信渠道私下发给另一方。每次重新连接都请换新口令。</p>
+<details id="settings" open><summary>自托管中继</summary>
+<p>双方填写同一个 HTTPS 地址。中继可见 IP、传输时间和流量大小。请只使用可信服务器。</p>
+<div class="row"><input id="url" aria-label="中继地址" type="url" placeholder="https://relay.example.com"></div></details>
+</div>
+<div class="row" style="margin-top:16px"><button class="main" id="connect">开始连接</button><button id="stop" disabled>断开并清空</button></div>
+<p id="status" role="status">尚未连接 · 需要自有中继</p></section>
+<section><h2>发送</h2>
+<textarea id="msg" rows="4" placeholder="输入或粘贴文字（最多 128 KiB）" aria-label="发送文字"></textarea>
+<div class="row"><button id="send" class="main" disabled>发送文字</button><button id="choose" disabled>选择文件并发送</button><input hidden type="file" id="file"></div>
+<p id="out">单个文件上限 64 MiB。对方接收完成后会自动回执。</p></section>
+<section><h2>接收</h2><p id="incoming">仅保留最近一条，请及时复制或保存。不要打开来源不明的文件。</p><div id="received"></div></section>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const enc=new TextEncoder(), dec=new TextDecoder()
+const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('')
+const random=n=>crypto.getRandomValues(new Uint8Array(n))
+const statusText=t=>$('status').textContent=t
+const enable=b=>$('send').disabled=$('choose').disabled=!b
+const limit=64*1024*1024, block=192*1024
+let current,download
+const defaultRelay=''
+$('url').value=defaultRelay
+$('settings').open=!defaultRelay
+$('generate').onclick=()=>{$('code').value=hex(random(16))}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);statusText('已复制，请妥善保管剪贴板内容')}
+  catch{statusText('无法自动复制，请手动选择并复制')}
+}
+$('copy').onclick=()=>{if($('code').value)copyText($('code').value)}
+function clearResult(){
+  if(download)URL.revokeObjectURL(download)
+  $('received').replaceChildren()
+}
+function closeSession(reason){
+  current?.abort();current=null
+  enable(false)
+  $('setup').hidden=$('connect').disabled=false
+  $('stop').disabled=true
+  statusText(reason)
+}
+$('stop').onclick=()=>{
+  closeSession('已断开并清空')
+  clearResult()
+  $('code').value=$('msg').value=$('file').value=''
+  $('out').textContent=$('incoming').textContent=''
+}
+$('connect').onclick=async()=>{
+  const secret=$('code').value.trim().toLowerCase()
+  if(!/^[0-9a-f]{32}$/.test(secret))return statusText('请生成或粘贴 32 位随机十六进制口令')
+  let base
+  try{
+    const u=new URL($('url').value.trim())
+    if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error()
+    base=u.href.replace(/\/$/,'')
+  }catch{$('settings').open=true;return statusText('请先填写自有中继的 HTTPS 地址')}
+  const ctrl=current=new AbortController(), signal=ctrl.signal
+  const check=()=>{if(signal.aborted)throw Error()}
+  const fail=()=>{if(!signal.aborted)closeSession('连接中断或校验失败。未收到回执的内容需重新发送，请用新口令重连。')}
+  const post=(path,body)=>fetch(base+path,{method:'POST',headers:{'Content-Type':'text/plain'},body,signal,credentials:'omit',redirect:'error',cache:'no-store'})
+  $('connect').disabled=true;$('stop').disabled=false
+  clearResult()
+  $('incoming').textContent='等待接收'
+  $('out').textContent='单个文件上限 64 MiB'
+  statusText('正在连接中继…')
+  const nonce=hex(random(16))
+  let peerNonce,token,key,role,tx=0,rx=0,ready=false,pending,info,parts,total
+  let timer
+  function watch(){clearTimeout(timer);timer=setTimeout(fail,45000)}
+  signal.onabort=()=>{clearTimeout(timer);$('send').onclick=$('choose').onclick=$('file').onchange=null}
+  watch()
+  try{
+    const material=await crypto.subtle.importKey('raw',enc.encode(secret),'HKDF',false,['deriveKey'])
+    const room=hex(await crypto.subtle.digest('SHA-256',enc.encode('room-v1/'+secret)))
+    const response=await post('/join',room)
+    check()
+    if(!response.ok)return closeSession(response.status===409?'该口令已有两台设备，请换新口令':'中继拒绝连接，请检查地址和配置')
+    statusText('等待另一台设备 · 3 分钟内加入')
+    function params(side,n,iv){
+      const aad=new Uint8Array(12)
+      aad[0]=side
+      new DataView(aad.buffer).setUint32(8,n)
+      return {name:'AES-GCM',iv,additionalData:aad}
+    }
+    let queue=Promise.resolve()
+    function emit(data){
+      return queue=queue.then(async()=>{
+        check()
+        const iv=random(12)
+        const bytes=await crypto.subtle.encrypt(params(role,tx++,iv),key,data)
+        let s=String.fromCharCode(...iv)
+        const v=new Uint8Array(bytes)
+        for(let i=0;i<v.length;i+=8192)s+=String.fromCharCode(...v.subarray(i,i+8192))
+        if(!(await post('/send',token+':'+btoa(s))).ok)throw Error()
+      })
+    }
+    const control=o=>emit(enc.encode(JSON.stringify(o)))
+    async function send(file){
+      if(!ready||pending)return
+      const blob=file||new Blob([$('msg').value])
+      if(blob.size>(file?limit:131072)||(!file&&!blob.size))return $('out').textContent='内容为空或超出大小限制'
+      enable(false)
+      const id=pending=hex(random(12))
+      try{
+        $('out').textContent='发送中…'
+        await control({type:file?'file':'text',name:file?.name||'',size:blob.size,id})
+        for(let i=0;i<blob.size;i+=block){
+          const chunk=new Uint8Array(await blob.slice(i,i+block).arrayBuffer())
+          const packet=new Uint8Array(chunk.length+1)
+          packet.set(chunk,1)
+          await emit(packet);check()
+          $('out').textContent='发送中 · '+Math.round(100*(i+chunk.length)/blob.size)+'%'
+        }
+        check();$('out').textContent='等待对方确认…'
+        await control({type:'end',id})
+      }catch{fail()}
+    }
+    async function line(s){
+      if(!s)return
+      if(!token&&s.startsWith('token ')){token=s.slice(6);return}
+      if(!key&&/^pair [01] [a-f0-9]{48}$/.test(s)){
+        role=Number(s[5])
+        key=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode(s.slice(7)),info:enc.encode('transfer-v1')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+        await control({type:'hello',nonce})
+        return
+      }
+      const raw=Uint8Array.from(atob(s),ch=>ch.charCodeAt(0))
+      const bytes=new Uint8Array(await crypto.subtle.decrypt(params(1-role,rx++,raw.subarray(0,12)),key,raw.subarray(12)))
+      check()
+      if(bytes[0]===0){
+        if(!info||bytes.length<2||(total+=bytes.length-1)>info.size)throw Error()
+        parts.push(bytes.slice(1))
+        $('incoming').textContent='接收中 · '+Math.round(total*100/info.size)+'%'
+        return
+      }
+      const m=JSON.parse(dec.decode(bytes))
+      if(!ready){
+        if(!peerNonce&&m.type==='hello'){
+          peerNonce=m.nonce
+          await control({type:'confirm',echo:peerNonce})
+          return
+        }
+        if(!peerNonce||m.type!=='confirm'||m.echo!==nonce)throw Error()
+        key=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode(role?peerNonce+nonce:nonce+peerNonce),info:enc.encode('payload-v1')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+        check()
+        ready=true
+        $('setup').hidden=true;$('code').value=''
+        statusText('已连接 · 端到端加密')
+        enable(true)
+        $('send').onclick=()=>send()
+        $('choose').onclick=()=>$('file').click()
+        $('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(f)send(f)}
+      }else if(m.type==='ack'&&pending&&pending===m.id){
+        pending=null;enable(true);$('out').textContent='对方浏览器已完整接收'
+      }else if(!info&&['text','file'].includes(m.type)&&Number.isSafeInteger(m.size)&&m.size>=0&&m.size<=(m.type==='file'?limit:131072)){
+        info=m;parts=[];total=0
+      }else if(info&&m.type==='end'&&info.id===m.id&&total===info.size){
+        clearResult()
+        $('incoming').textContent='已接收 '+total+' 字节 · 下次接收会覆盖，请及时保存'
+        if(info.type==='text'){
+          const pre=document.createElement('pre'),btn=document.createElement('button')
+          pre.textContent=await new Blob(parts).text();check()
+          btn.textContent='复制文字';btn.onclick=()=>copyText(pre.textContent)
+          $('received').append(pre,btn)
+        }else{
+          const a=document.createElement('a')
+          a.download=String(info.name).replace(/[\\/\x00-\x1f\u202a-\u202e]/g,'_')||'download.bin'
+          a.href=download=URL.createObjectURL(new Blob(parts,{type:'application/octet-stream'}))
+          a.textContent='保存文件 · '+a.download
+          $('received').append(a)
+        }
+        info=parts=null
+        await control({type:'ack',id:m.id})
+      }else throw Error()
+    }
+    const reader=response.body.getReader()
+    let buffer=''
+    for(;;){
+      const {done,value}=await reader.read();check()
+      if(done)throw Error()
+      watch()
+      const lines=(buffer+dec.decode(value)).split('\n')
+      buffer=lines.pop()
+      if(buffer.length>360000)throw Error()
+      for(const s of lines){check();await line(s)}
+    }
+  }catch{fail()}
+}
+</script></body></html>
