@@ -2,14 +2,14 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C5d1t2eGmcQGpuEZ0o0wgLUzsUdaImAHdJ9gRxFleZU='; style-src 'sha256-FD+f6xwqTb3Velg2qiKP2XS9+1AnodHho6SL6Fc/Zzw='; connect-src 'none'; worker-src blob:; media-src blob:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8T2TnBrsAfh6U9c3FHGrdnjosy3W2bEqtR+n3E79oag='; style-src 'sha256-FD+f6xwqTb3Velg2qiKP2XS9+1AnodHho6SL6Fc/Zzw='; connect-src 'none'; worker-src blob:; media-src blob:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="x-dns-prefetch-control" content="off">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="在浏览器本地把 MP4 视频批量转为 MP3，支持试听、按编号命名和离线使用，无需上传文件。">
   <title>MP4 转 MP3 - 在线工具箱</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M6 14v4m5-9v14m5-18v22m5-17v12m5-8v4' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
-  <style>
+  <style id="theme">
     :root {
       color-scheme:light; --bg:#f4f7fb; --surface:#fff; --text:#172033; --muted:#667085;
       --primary:#2563eb; --soft:#eff6ff; --border:#e4e9f2; --danger:#b91c1c;
@@ -92,6 +92,8 @@
   </style>
 </head>
 <body>
+  <noscript>需要启用 JavaScript 才能在浏览器中转换文件。</noscript>
+  <template id="layout">
   <main class="container">
     <div class="top">
       <a id="back" href="../">← 返回工具箱</a>
@@ -127,13 +129,12 @@
         <button id="start" type="button" class="button primary" disabled>开始转换</button>
         <button id="stop" type="button" class="button secondary" hidden>停止</button>
         <button id="clear" type="button" class="button secondary" disabled>清空列表</button>
-        <a class="save" id="save" href="./index.html" download="MP4-to-MP3-Offline.html">
+        <a class="save" id="save" download="MP4-to-MP3-Offline.html">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>保存离线版
         </a>
       </div>
-      <p class="note">默认使用 audio-001.mp3 这样的编号，不复制标题、作者或封面。录音中的人声和谈话内容仍会保留。</p>
+      <p class="note">默认按编号命名（如 audio-001.mp3），不复制标题、作者或封面。人声和谈话内容仍会保留。</p>
       <p class="warn" role="status" id="notice"></p>
-      <noscript>需要启用 JavaScript 才能在浏览器中转换文件。</noscript>
     </section>
 
     <section class="panel" id="queue" aria-labelledby="queueTitle" hidden>
@@ -1033,12 +1034,42 @@ Public License instead of this License.  But first, please read
     </li>
   </template>
 
+  </template>
+
   <!-- CSP hashes cover the exact UTF-8 text inside each script/style tag, including line breaks.
        After editing, recompute base64(SHA-256(text)) and replace the matching hash in the meta tag. -->
   <script>
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  // Build the download from the static template *before* it becomes interactive.
+  // Never serialize the live document, file queue, user settings or media URLs.
+  const layout = $('layout');
+  const offline = location.protocol === 'file:';
+  function buildOfflineFile() {
+    const head = [
+      'meta[charset]', 'meta[http-equiv="Content-Security-Policy"]', 'meta[name="referrer"]',
+      'meta[http-equiv="x-dns-prefetch-control"]', 'meta[name="viewport"]',
+      'meta[name="description"]', 'title', 'link[rel="icon"]', 'style#theme'
+    ].map(selector => document.head.querySelector(selector).outerHTML);
+    return new Blob([
+      '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n  ', head.join('\n  '),
+      '\n</head>\n<body>\n  ', document.querySelector('noscript').outerHTML,
+      '\n  ', layout.outerHTML, '\n  ', document.currentScript.outerHTML,
+      '\n</body>\n</html>\n'
+    ], {type:'text/html;charset=utf-8'});
+  }
+  let offlineFile;
+  if (!offline) {
+    try {
+      offlineFile = buildOfflineFile();
+    } catch {
+      // Keep conversion available if a browser has changed the original page markup.
+      offlineFile = null;
+    }
+  }
+  layout.replaceWith(layout.content);
+
   const drop = $('drop'), input = $('files'), rate = $('rate'), naming = $('naming');
   const start = $('start'), stop = $('stop'), clear = $('clear');
   const list = $('list'), notice = $('notice');
@@ -1048,9 +1079,22 @@ Public License instead of this License.  But first, please read
   let nextId = 1;
   let job = null;
 
-  if (location.protocol === 'file:') {
+  if (offline) {
     $('back').hidden = $('save').hidden = $('offlineHelp').hidden = true;
     document.querySelector('.badge').textContent = '离线版 · 纯本地处理';
+  } else if (offlineFile) {
+    const save = $('save');
+    function prepareDownload() {
+      if (!save.hasAttribute('href')) save.href = URL.createObjectURL(offlineFile);
+    }
+    prepareDownload();
+    window.addEventListener('pageshow', prepareDownload);
+    window.addEventListener('pagehide', () => {
+      URL.revokeObjectURL(save.href);
+      save.removeAttribute('href');
+    });
+  } else {
+    $('save').href = './index.html';
   }
   if (!supported) notice.textContent = '当前浏览器缺少音频解码或后台编码功能，请使用新版浏览器。';
   naming.value = 'number';
