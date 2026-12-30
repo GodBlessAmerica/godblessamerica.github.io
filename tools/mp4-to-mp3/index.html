@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8T2TnBrsAfh6U9c3FHGrdnjosy3W2bEqtR+n3E79oag='; style-src 'sha256-FD+f6xwqTb3Velg2qiKP2XS9+1AnodHho6SL6Fc/Zzw='; connect-src 'none'; worker-src blob:; media-src blob:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kt/GUWRIiSL/tVhbunOkm2JaJzy9Q60yHB7Vm1PGOLk='; style-src 'sha256-FD+f6xwqTb3Velg2qiKP2XS9+1AnodHho6SL6Fc/Zzw='; connect-src 'none'; worker-src blob:; media-src blob:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="x-dns-prefetch-control" content="off">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="在浏览器本地把 MP4 视频批量转为 MP3，支持试听、按编号命名和离线使用，无需上传文件。">
-  <title>MP4 转 MP3 - 在线工具箱</title>
+  <meta name="description" content="在浏览器本地将 MP4 和 iPhone MOV 视频批量转为 MP3，支持试听、按编号命名和离线使用，无需上传文件。">
+  <title>MP4 / MOV 转 MP3 - 在线工具箱</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M6 14v4m5-9v14m5-18v22m5-17v12m5-8v4' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
   <style id="theme">
     :root {
@@ -99,17 +99,17 @@
       <a id="back" href="../">← 返回工具箱</a>
       <span class="badge">纯本地处理 · 不上传</span>
     </div>
-    <h1>MP4 转 MP3</h1>
-    <p class="lead">提取视频里的声音，批量转成 MP3。转换完成后可以逐个试听和下载。</p>
+    <h1>MP4 / MOV 转 MP3</h1>
+    <p class="lead">提取 iPhone 录像或其他视频里的声音，批量转成 MP3。转换完成后可以逐个试听和下载。</p>
 
     <section class="panel" aria-label="文件与转换设置">
       <button class="drop" id="drop" type="button" aria-label="选择文件" aria-describedby="formats">
         <svg class="wave" width="52" height="36" viewBox="0 0 52 36" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M5 15v6m7-12v18m7-23v28m7-20v12m7-18v24m7-19v14m7-10v6"/></svg>
         <strong>拖入视频或音频文件</strong>
-        <span class="hint" id="formats">支持 MP4、M4A、WAV 等格式，可一次选择多个文件。</span>
+        <span class="hint" id="formats">支持 MP4、MOV、M4A、WAV 等格式，可一次选择多个文件。</span>
         <span class="button primary pick">选择文件</span>
       </button>
-      <input type="file" id="files" accept=".mp4,.m4v,.mov,.m4a,.webm,video/mp4,video/quicktime,audio/*" multiple hidden>
+      <input type="file" id="files" accept=".mp4,.m4v,.mov,.m4a,.webm,video/mp4,video/quicktime,video/*,audio/*" multiple hidden>
       <div class="grid">
         <label>MP3 比特率
           <select id="rate" autocomplete="off">
@@ -129,7 +129,7 @@
         <button id="start" type="button" class="button primary" disabled>开始转换</button>
         <button id="stop" type="button" class="button secondary" hidden>停止</button>
         <button id="clear" type="button" class="button secondary" disabled>清空列表</button>
-        <a class="save" id="save" download="MP4-to-MP3-Offline.html">
+        <a class="save" id="save" download="MP4-MOV-to-MP3-Offline.html">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>保存离线版
         </a>
       </div>
@@ -148,9 +148,10 @@
 
     <details class="help">
       <summary>格式、音质与离线使用</summary>
-      <p><b>支持哪些文件？</b> 浏览器负责解码，MP4 和 M4A 通常使用 AAC 音轨。多音轨文件只转换浏览器默认读取的音轨。单声道保持不变，多于两个声道时混合为立体声。</p>
+      <p><b>iPhone 的 MOV 怎么转？</b> 直接选择原始录像，无需改后缀。工具优先提取 MOV 中的 AAC 音轨，再由浏览器解码。如果相册里选不到视频，可以先在“照片”里分享并存储到“文件”，再从这里选取。</p>
+      <p><b>空间音频会保留吗？</b> 不会。若录像同时包含立体声 AAC 和空间音频，工具优先使用 AAC。单声道保持单声道，多声道混合为立体声。其他音轨格式（如部分 ProRes 录像中的 PCM）将尝试由浏览器直接解码，兼容性因浏览器而异。</p>
       <p><b>怎么选比特率？</b> 语音可选 128 kbps，一般录音可选 192 kbps。320 kbps 会生成更大的文件。MP3 是有损格式，提高比特率不能恢复原音频已经丢失的细节。</p>
-      <p><b>长视频为什么会失败？</b> 页面按顺序处理文件，编码时分块进行，但解码仍需完整读取当前文件。长视频可能耗尽内存，建议先截取需要的片段，或在电脑上处理。解码期间点击停止，可能要等当前解码结束。</p>
+      <p><b>长视频为什么会失败？</b> 页面按顺序处理文件，编码时分块进行。解码时仍需在内存中展开整条音轨，直接解码时还要读取整个文件。长视频可能耗尽内存，建议先截取需要的片段，或在电脑上处理。解码期间点击停止，可能要等当前解码结束。</p>
       <p id="offlineHelp"><b>怎么离线用？</b> 点击“保存离线版”下载这个 HTML 文件，断网后用浏览器打开即可。离线版不包含列表中的文件或转换结果。</p>
       <p><b>哪些内容会被保留？</b> 工具不上传文件，也不把转换记录写入浏览器存储。切换文件命名会同步更新列表与下载名，已下载的文件不受影响。浏览器本身可能保留下载记录。</p>
     </details>
@@ -1284,6 +1285,149 @@ Public License instead of this License.  But first, please read
     if (signal.aborted) throw new Error('stopped');
   }
 
+  // QuickTime MOV -> temporary audio-only M4A. Keep the AAC samples and timing,
+  // omit the video, alternate tracks, location and other movie metadata.
+  // Unsupported layouts go through the browser's normal decoder instead.
+  async function movAudio(file, signal) {
+    function requireValid(ok) {
+      if (!ok) throw new Error('Unsupported MOV structure');
+    }
+    const view = a => new DataView(a.buffer, a.byteOffset, a.byteLength);
+    const u32 = (a, i) => view(a).getUint32(i);
+    const u64 = (a, i) => u32(a, i) * 4294967296 + u32(a, i + 4);
+    const type = (a, i) => String.fromCharCode(...a.subarray(i, i + 4));
+    const word = n => {
+      const a = new Uint8Array(4);
+      view(a).setUint32(0, n);
+      return a;
+    };
+    function box(name, ...parts) {
+      const bytes = new Uint8Array(8 + parts.reduce((n, part) => n + part.length, 0));
+      bytes.set(word(bytes.length));
+      bytes.set(Array.from(name, c => c.charCodeAt(0)), 4);
+      let p = 8;
+      for (const part of parts) {
+        bytes.set(part, p);
+        p += part.length;
+      }
+      return bytes;
+    }
+    function header(a, p, remaining) {
+      const n = u32(a, p);
+      const skip = n === 1 ? 16 : 8;
+      const size = n === 1 ? u64(a, p + 8) : n || remaining;
+      requireValid(size >= skip && size <= remaining && Number.isSafeInteger(size));
+      return {name:type(a, p + 4), size, skip};
+    }
+    function children(a, p = 0) {
+      const entries = [];
+      while (p < a.length) {
+        requireValid(entries.length < 2048 && a.length - p >= 8);
+        const {name, size, skip} = header(a, p, a.length - p);
+        entries.push({name, body:a.subarray(p + skip, p + size)});
+        p += size;
+      }
+      return entries;
+    }
+    const get = (entries, name) => entries.find(e => e.name === name)?.body;
+    const read = async (pos, len) => {
+      checkStopped(signal);
+      return new Uint8Array(await readFile(file.slice(pos, pos + len), signal));
+    };
+
+    // Seek to the movie index, which can be at either end of a recording.
+    let movie;
+    const media = [];
+    for (let pos = 0, count = 0; pos < file.size; count++) {
+      requireValid(count < 128 && file.size - pos >= 8);
+      const {name, size, skip} = header(await read(pos, 16), 0, file.size - pos);
+      if (name === 'moov') {
+        requireValid(!movie && size <= 32 * 1024 ** 2);
+        movie = children(await read(pos + skip, size - skip));
+      }
+      if (name === 'mdat') media.push([pos + skip, pos + size]);
+      requireValid(name !== 'moof');
+      pos += size;
+    }
+    requireValid(movie && media.length && !get(movie, 'mvex'));
+    const tracks = [];
+    for (const entry of movie) {
+      if (entry.name !== 'trak') continue;
+      const track = children(entry.body);
+      const mdia = children(get(track, 'mdia'));
+      if (type(get(mdia, 'hdlr'), 8) !== 'soun') continue;
+      const table = children(get(children(get(mdia, 'minf')), 'stbl'));
+      const descriptions = children(get(table, 'stsd'), 8);
+      if (descriptions.length !== 1 || descriptions[0].name !== 'mp4a') continue;
+      const sound = descriptions[0].body;
+      const version = view(sound).getUint16(8);
+      if (version > 1 || view(sound).getUint16(6) !== 1) continue;
+      const extra = children(sound, version === 1 ? 44 : 28);
+      const wave = get(extra, 'wave');
+      const esds = get(extra, 'esds') || (wave && get(children(wave), 'esds'));
+      if (!esds) continue;
+      const tkhd = get(track, 'tkhd');
+      tracks.push({track, mdia, table, sound, esds, tkhd});
+    }
+    // iPhone Spatial Audio can contain an alternate APAC track. Use one
+    // compatible track, never mix two recordings of the same sound.
+    const chosen = tracks.find(t => t.tkhd[3] & 1) || tracks[0];
+    requireValid(chosen);
+    const {track, mdia, table, sound, esds, tkhd} = chosen;
+    const stsz = get(table, 'stsz'), stsc = get(table, 'stsc');
+    const offsets = get(table, 'co64') || get(table, 'stco');
+    const stride = get(table, 'co64') ? 8 : 4;
+    const chunks = u32(offsets, 4), runs = u32(stsc, 4);
+    const fixed = u32(stsz, 4), samples = u32(stsz, 8);
+    requireValid(chunks && chunks <= 150000 && 8 + stride * chunks <= offsets.length);
+    requireValid(runs && runs <= chunks && 8 + 12 * runs <= stsc.length && u32(stsc, 8) === 1);
+    requireValid(samples && samples <= 1000000 && (fixed || 12 + samples * 4 <= stsz.length));
+
+    // Keep slices lazy. Validate the sample counts and file offsets before
+    // passing any data to the decoder. The resulting M4A has one audio chunk.
+    const slices = [];
+    let run = 8, index = 0, length = 0, previousEnd = 0;
+    for (let i = 0; i < chunks; i++) {
+      if (i && i % 2048 === 0) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        checkStopped(signal);
+      }
+      if (run + 12 < 8 + runs * 12 && u32(stsc, run + 12) === i + 1) run += 12;
+      const n = u32(stsc, run + 4);
+      requireValid(n && index + n <= samples && u32(stsc, run + 8) === 1);
+      let bytes = fixed * n;
+      if (!fixed) for (let j = 0; j < n; j++) bytes += u32(stsz, 12 + (index + j) * 4);
+      const offset = stride === 8 ? u64(offsets, 8 + i * 8) : u32(offsets, 8 + i * 4);
+      requireValid(bytes && offset >= previousEnd && media.some(([a, b]) => offset >= a && offset + bytes <= b));
+      previousEnd = offset + bytes;
+      length += bytes;
+      requireValid(length < 2 ** 31);
+      slices.push(file.slice(offset, previousEnd));
+      index += n;
+    }
+    requireValid(index === samples && run + 12 === 8 + runs * 12);
+    const ftyp = box('ftyp', word(0x4d344120), word(0), word(0x69736f6d), word(0x6d703432));
+    const info = sound.slice(0, 28);
+    info.fill(0, 8, 16);
+    info.fill(0, 20, 24);
+    const stbl = box('stbl',
+      box('stsd', word(0), word(1), box('mp4a', info, box('esds', esds))),
+      box('stts', get(table, 'stts')), box('stsz', stsz),
+      box('stsc', word(0), word(1), word(1), word(samples), word(1)),
+      box('stco', word(0), word(1), word(ftyp.length + 8)));
+    const dinf = box('dinf', box('dref', word(0), word(1), box('url ', word(1))));
+    const minf = box('minf', box('smhd', word(0), word(0)), dinf, stbl);
+    const hdlr = box('hdlr', word(0), word(0), word(0x736f756e), new Uint8Array(13));
+    const audio = box('mdia', box('mdhd', get(mdia, 'mdhd')), hdlr, minf);
+    const edits = get(track, 'edts');
+    const trackHeader = tkhd.slice();
+    trackHeader[3] |= 1;
+    const trak = box('trak', box('tkhd', trackHeader), edits ? box('edts', edits) : new Uint8Array(), audio);
+    const moov = box('moov', box('mvhd', get(movie, 'mvhd')), trak);
+    return new Blob([ftyp, word(length + 8), word(0x6d646174), ...slices, moov], {type:'audio/mp4'});
+  }
+
+
   async function decode(item, raw, signal) {
     setState(item, 'working', '正在解码音轨…');
     // decodeAudioData resamples to the context rate. No speaker or microphone access.
@@ -1347,10 +1491,31 @@ Public License instead of this License.  But first, please read
     try {
       item.bar.removeAttribute('value');
       setState(item, 'working', '正在读取文件…');
-      const raw = await readFile(item.file, signal);
-      checkStopped(signal);
-      failure = '无法解码。文件可能没有音轨、格式不受支持或内存不足，请尝试其他文件或浏览器。';
-      const audio = await decode(item, raw, signal);
+      const isMov = /\.mov$/i.test(item.file.name) || item.file.type === 'video/quicktime';
+      let audio;
+      let extracted = false;
+      if (isMov) {
+        setState(item, 'working', '正在提取 MOV 音轨…');
+        try {
+          const track = await movAudio(item.file, signal);
+          checkStopped(signal);
+          const bytes = await readFile(track, signal);
+          checkStopped(signal);
+          audio = await decode(item, bytes, signal);
+          extracted = true;
+        } catch {
+          checkStopped(signal);
+          setState(item, 'working', '正在尝试浏览器直接解码 MOV…');
+        }
+      }
+      if (!audio) {
+        const raw = await readFile(item.file, signal);
+        checkStopped(signal);
+        failure = isMov
+          ? '无法读取 MOV 音轨。请确认原视频有声音。若当前浏览器不支持该音轨，可先导出带 AAC 音频的视频再试。'
+          : '无法解码。文件可能没有音轨、格式不受支持或内存不足，请尝试其他文件或浏览器。';
+        audio = await decode(item, raw, signal);
+      }
       checkStopped(signal);
       failure = '编码失败。请尝试使用较短的文件，或换用新版浏览器。';
       item.bar.value = 0;
@@ -1361,7 +1526,7 @@ Public License instead of this License.  But first, please read
       item.link.href = item.player.src = item.url;
       item.result.hidden = false;
       item.bar.value = 100;
-      setState(item, 'done', '转换完成 · ' + duration(audio.duration) + ' · ' +
+      setState(item, 'done', '转换完成 · ' + (extracted ? 'AAC 音轨 · ' : '') + duration(audio.duration) + ' · ' +
         (audio.numberOfChannels === 1 ? '单声道' : '立体声') + ' · ' + bitrate + ' kbps · ' + size(mp3.size));
     } catch {
       if (signal.aborted) {
