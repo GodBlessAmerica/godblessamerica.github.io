@@ -3,13 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Format, validate, minify, highlight, copy, and download JSON locally in your browser">
+  <meta name="description" content="Format, validate, minify, and recursively decode escaped JSON objects and arrays in your browser.">
   <title>JSON Formatter</title>
   <script>try{const saved=localStorage.getItem("json-theme");document.documentElement.dataset.theme=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}</script>
   <style>
     :root{color-scheme:light;--background:#f4f7fb;--glow:#e8f1ff;--surface:#fff;--editor:#fbfcfe;--text:#172033;--muted:#667085;--primary:#2563eb;--primary-hover:#1d4ed8;--secondary:#667085;--secondary-hover:#4b5563;--border:#dce3ee;--success:#087a3e;--error:#c62828;--box-border:rgba(220,227,238,.9);--shadow:rgba(31,41,55,.09);--focus:rgba(37,99,235,.12);--empty:#98a2b3;--key:#455a78;--string:#087a3e;--number:#c2410c;--boolean:#db2777;--null:#64748b;--punctuation:#334155;--scroll-track:#eef2f7;--scroll-thumb:#c4cedb;--scroll-hover:#9eacbf}
     :root[data-theme="dark"]{color-scheme:dark;--background:#050914;--glow:#102544;--surface:#0b1220;--editor:#0f172a;--text:#d8e3f0;--muted:#8393aa;--primary:#0891b2;--primary-hover:#0e7490;--secondary:#334155;--secondary-hover:#475569;--border:#263449;--success:#2dd4bf;--error:#fb7185;--box-border:rgba(38,52,73,.95);--shadow:rgba(0,0,0,.38);--focus:rgba(34,211,238,.14);--empty:#64748b;--key:#67d8ff;--string:#34d399;--number:#c4a7ff;--boolean:#fb923c;--null:#94a3b8;--punctuation:#f8b84e;--scroll-track:#0b1220;--scroll-thumb:#334155;--scroll-hover:#475569}
     *{box-sizing:border-box}body{min-height:100vh;margin:0;padding:32px 20px;color:var(--text);background:radial-gradient(circle at top left,var(--glow) 0,transparent 34%),var(--background);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:color .25s,background .25s}.container{width:min(100%,1080px);margin:0 auto}.back-link{display:inline-flex;align-items:center;margin-bottom:18px;color:var(--primary);font-weight:600;text-decoration:none}.back-link:hover{text-decoration:underline}.box{padding:26px;background:var(--surface);border:1px solid var(--box-border);border-radius:18px;box-shadow:0 20px 55px var(--shadow);transition:background .25s,border-color .25s}h1{margin:0;font-size:clamp(26px,5vw,34px);text-align:center;letter-spacing:-.03em}.tip{margin:10px 0 24px;color:var(--muted);text-align:center;line-height:1.6}.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}button,.file-button,select{min-height:42px;border-radius:10px;font:inherit;font-weight:650}button,.file-button{padding:10px 16px;color:#fff;background:var(--primary);border:0;cursor:pointer;transition:background .2s,transform .1s}button:hover,.file-button:hover{background:var(--primary-hover)}button:active,.file-button:active{transform:translateY(1px)}button.secondary,.file-button.secondary{background:var(--secondary)}button.secondary:hover,.file-button.secondary:hover{background:var(--secondary-hover)}select{padding:8px 11px;color:var(--text);background:var(--editor);border:1px solid var(--border);outline:none}.editors{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{min-width:0}.label{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font-weight:700}.label small{color:var(--muted);font-weight:500}textarea,.code-output{width:100%;min-height:430px;margin:0;padding:14px;color:var(--text);background:var(--editor);border:1px solid var(--border);border-radius:11px;font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;tab-size:2;transition:color .25s,background .25s,border-color .25s}textarea{outline:none;resize:vertical}textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--focus)}.code-output{max-height:650px;overflow:auto;white-space:pre;word-break:normal}.empty{color:var(--empty)}.json-key{color:var(--key);font-weight:650}.json-string{color:var(--string)}.json-number{color:var(--number)}.json-boolean{color:var(--boolean);font-weight:650}.json-null{color:var(--null);font-style:italic}.json-punctuation{color:var(--punctuation);font-weight:700}.message{min-height:24px;margin-top:14px;font-size:14px;text-align:center}.note{margin:14px 0 0;color:var(--muted);font-size:13px;line-height:1.6;text-align:center}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:var(--scroll-track)}::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border:2px solid var(--scroll-track);border-radius:10px}::-webkit-scrollbar-thumb:hover{background:var(--scroll-hover)}@media(max-width:760px){body{padding:22px 12px}.box{padding:20px 15px}.editors{grid-template-columns:1fr}textarea,.code-output{min-height:300px}.toolbar>*{flex:1 1 calc(50% - 10px);text-align:center}}
+    @media(min-width:761px){
+      .toolbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+      .toolbar>*{padding-inline:8px;text-align:center}
+    }
+    @media(max-width:850px){.toolbar>*{font-size:14px;padding-inline:6px}}
   </style>
 </head>
 <body>
@@ -17,25 +22,26 @@
     <a class="back-link" href="../">← Back to toolbox</a>
     <section class="box">
       <h1>JSON Formatter</h1>
-      <p class="tip">Format, validate, minify, highlight, copy, and download JSON. Everything stays in your browser.</p>
+      <p class="tip" id="parseHint">Use <strong>Deep Parse</strong> to expand objects and arrays inside JSON strings. <strong>Format</strong> keeps strings intact.</p>
       <div class="toolbar">
         <button type="button" id="format">Format</button>
+        <button type="button" id="deepParse" aria-describedby="parseHint">Deep Parse</button>
         <button type="button" id="minify">Minify</button>
         <button type="button" id="validate">Validate</button>
-        <button type="button" id="copy">Copy result</button>
-        <button type="button" id="download">Download .json</button>
+        <select id="indent" aria-label="Indentation"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select>
         <label class="file-button secondary" for="file">Open .json</label>
         <input id="file" type="file" accept=".json,application/json" hidden>
+        <button type="button" id="copy">Copy result</button>
+        <button type="button" id="download">Download .json</button>
         <button type="button" class="secondary" id="themeToggle" aria-pressed="false">Dark mode</button>
         <button type="button" class="secondary" id="clear">Clear</button>
-        <select id="indent" aria-label="Indentation"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select>
       </div>
       <div class="editors">
         <div class="panel"><div class="label"><label for="input">Input JSON</label><small id="inputSize">0 characters</small></div><textarea id="input" spellcheck="false" placeholder='Paste JSON here, for example: {"name":"Frank","active":true}'></textarea></div>
         <div class="panel"><div class="label"><span>Result</span><small id="outputSize">0 characters</small></div><pre id="output" class="code-output" aria-label="Highlighted JSON result"><code id="highlighted"><span class="empty">Formatted or minified JSON will appear here.</span></code></pre></div>
       </div>
       <div class="message" id="message" role="status" aria-live="polite"></div>
-      <p class="note">Colors apply to every nested object and array. Large JSON documents are loaded into memory as a whole. No content is uploaded or stored.</p>
+      <p class="note">Processing stays in your browser. Large files load entirely into memory. Your JSON is never uploaded or saved.</p>
     </section>
   </main>
   <script>
@@ -47,21 +53,174 @@
     themeToggle.onclick=()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";applyTheme(next);try{localStorage.setItem("json-theme",next)}catch(e){}};
     function updateCounts(){inputSize.textContent=input.value.length.toLocaleString()+" characters";outputSize.textContent=outputText.length.toLocaleString()+" characters"}
     function setMessage(text,isError=false){message.textContent=text;message.style.color=isError?"var(--error)":"var(--success)"}
-    function parse(){if(!input.value.trim())throw new Error("Please enter JSON first.");return JSON.parse(input.value)}
+    function inputSource(){
+      if(!input.value.trim())throw new Error("Please enter JSON first.");
+      return input.value;
+    }
+
+    // Read validated JSON without converting numeric tokens or matching long
+    // runs of escaped backslashes with a backtracking regular expression.
+    function* jsonTokens(text){
+      let i=0;
+      while(i<text.length){
+        if(text.charCodeAt(i)<=32){i++;continue}
+        const start=i,first=text[i++];
+        if(first==='"'){
+          while(i<text.length){
+            const next=text[i++];
+            if(next==='"')break;
+            if(next==="\\")i++;
+          }
+        }else if(!"{}[],:".includes(first)){
+          while(text.charCodeAt(i)>32 && !",]}".includes(text[i]))i++;
+        }
+        const end=i;
+        while(text.charCodeAt(i)<=32)i++;
+        yield {token:text.slice(start,end),start,end,key:first==='"' && text[i]===":"};
+      }
+    }
+
+    // Commit a chain of unescapes only if it ends in a complete object or array.
+    function decodeContainer(text){
+      let layers=0;
+      while(text && ['"', '{', '[', '\\'].includes(text[0])){
+        let value;
+        try{
+          value=JSON.parse(text);
+        }catch{
+          // A copied log field may be missing the outer pair of quotes.
+          if(!text.includes("\\"))return null;
+          try{value=JSON.parse('"'+text+'"')}catch{return null}
+        }
+        if(typeof value!=="string"){
+          return value!==null && typeof value==="object" ? {text,layers} : null;
+        }
+        text=value.trim();
+        layers++;
+      }
+      return null;
+    }
+
+    function deepParse(source){
+      let count=0,maxLayers=0;
+      function expand(container,depth){
+        count++;
+        const layers=depth+container.layers;
+        maxLayers=Math.max(maxLayers,layers);
+        return visit(container.text,layers);
+      }
+      function visit(text,depth){
+        let result="",from=0;
+        for(const {token,key,start,end} of jsonTokens(text)){
+          if(key || token[0]!=='"')continue;
+          const container=decodeContainer(token);
+          if(!container)continue;
+          result+=text.slice(from,start)+expand(container,depth);
+          from=end;
+        }
+        return result+text.slice(from);
+      }
+
+      let root;
+      try{JSON.parse(source)}
+      catch(error){
+        root=decodeContainer(source.trim());
+        if(!root || !root.layers)throw error;
+      }
+      const text=root ? expand(root,0) : visit(source,0);
+      return {text,count,maxLayers};
+    }
+
+    // Preserve the original numeric tokens, including IDs beyond Number.MAX_SAFE_INTEGER.
+    // JSON.parse validates each document before we change any whitespace.
+    function layoutJson(text,unit){
+      let result="",depth=0,previous="";
+      for(const {token} of jsonTokens(text)){
+        const closes=token==="}" || token==="]";
+        const afterOpen=previous==="{" || previous==="[";
+        if(closes)depth--;
+        if(unit){
+          if(closes!==afterOpen || previous===","){
+            result+="\n"+unit.repeat(depth);
+          }else if(previous===":")result+=" ";
+        }
+        result+=token;
+        if(token==="{" || token==="[")depth++;
+        previous=token;
+      }
+      return result;
+    }
     function errorLocation(error){const match=error.message.match(/position\s+(\d+)/i);if(!match)return error.message;const pos=Number(match[1]),before=input.value.slice(0,pos),line=before.split("\n").length,column=pos-before.lastIndexOf("\n");return error.message+" (line "+line+", column "+column+")"}
     function escapeHtml(text){return text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
-    function syntaxHighlight(json){return escapeHtml(json).replace(/("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(?=\s*:))|("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*")|\b(true|false)\b|\b(null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([{}\[\],:])/g,(match,key,string,bool,nil,number,punctuation)=>{let cls="json-punctuation";if(key)cls="json-key";else if(string)cls="json-string";else if(bool)cls="json-boolean";else if(nil)cls="json-null";else if(number)cls="json-number";return '<span class="'+cls+'">'+match+"</span>"})}
-    function renderOutput(text){outputText=text;highlighted.innerHTML=text?syntaxHighlight(text):'<span class="empty">Formatted or minified JSON will appear here.</span>';updateCounts()}
-    function format(){try{const space=indent.value==="tab"?"\t":Number(indent.value);renderOutput(JSON.stringify(parse(),null,space));setMessage("Valid JSON — formatted successfully.")}catch(e){setMessage(errorLocation(e),true)}}
-    function minify(){try{renderOutput(JSON.stringify(parse()));setMessage("Valid JSON — minified successfully.")}catch(e){setMessage(errorLocation(e),true)}}
-    function validate(){try{parse();setMessage("Valid JSON.");}catch(e){setMessage(errorLocation(e),true)}}
+    function syntaxHighlight(text){
+      let html="",from=0,count=0;
+      for(const {token,key,start,end} of jsonTokens(text)){
+        // Keep large results usable without creating an enormous DOM.
+        if(++count>100000)return null;
+        let type="punctuation";
+        if(token[0]==='"')type=key?"key":"string";
+        else if(token==="true" || token==="false")type="boolean";
+        else if(token==="null")type="null";
+        else if(/^[-0-9]/.test(token))type="number";
+        html+=text.slice(from,start)+'<span class="json-'+type+'">'+escapeHtml(token)+'</span>';
+        from=end;
+      }
+      return html;
+    }
+    function renderOutput(text){
+      let plain=false;
+      if(!text)highlighted.innerHTML='<span class="empty">Formatted or minified JSON will appear here.</span>';
+      else{
+        const html=text.length>4*1024*1024?null:syntaxHighlight(text);
+        plain=html===null;
+        if(plain)highlighted.textContent=text;
+        else highlighted.innerHTML=html;
+      }
+      outputText=text;
+      output.scrollTop=output.scrollLeft=0;
+      updateCounts();
+      return plain;
+    }
+    function transform(mode){
+      try{
+        let text=inputSource(),status;
+        if(mode==="deep"){
+          const decoded=deepParse(text);
+          text=decoded.text;
+          status=decoded.count
+            ? "Expanded "+decoded.count+" JSON "+(decoded.count===1?"value":"values")+" · "+
+              decoded.maxLayers+" "+(decoded.maxLayers===1?"layer":"layers")+" deep."
+            : "Valid JSON. No encoded objects or arrays found.";
+        }else{
+          JSON.parse(text);
+          status=mode==="minify"?"Valid JSON — minified successfully.":"Valid JSON — formatted successfully.";
+        }
+        const unit=mode==="minify"?"":indent.value==="tab"?"\t":" ".repeat(Number(indent.value));
+        const plain=renderOutput(layoutJson(text,unit));
+        setMessage(status+(plain?" Highlighting is off for this large result.":""));
+      }catch(error){
+        renderOutput("");
+        setMessage(errorLocation(error),true);
+      }
+    }
+    function validate(){
+      try{JSON.parse(inputSource());setMessage("Valid JSON.")}
+      catch(error){renderOutput("");setMessage(errorLocation(error),true)}
+    }
     async function copy(){if(!outputText){setMessage("There is no result to copy.",true);return}try{await navigator.clipboard.writeText(outputText);setMessage("Result copied.");}catch(e){const area=document.createElement("textarea");area.value=outputText;document.body.appendChild(area);area.select();document.execCommand("copy");area.remove();setMessage("Result copied.");}}
     function download(){if(!outputText){setMessage("There is no result to download.",true);return}const blob=new Blob([outputText],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="formatted.json";a.click();URL.revokeObjectURL(url);setMessage("Download started.")}
     function clearAll(){input.value="";renderOutput("");message.textContent="";input.focus()}
-    document.getElementById("format").onclick=format;document.getElementById("minify").onclick=minify;document.getElementById("validate").onclick=validate;document.getElementById("copy").onclick=copy;document.getElementById("download").onclick=download;document.getElementById("clear").onclick=clearAll;
+    document.getElementById("format").onclick=()=>transform("format");
+    document.getElementById("deepParse").onclick=()=>transform("deep");
+    document.getElementById("minify").onclick=()=>transform("minify");
+    document.getElementById("validate").onclick=validate;document.getElementById("copy").onclick=copy;document.getElementById("download").onclick=download;document.getElementById("clear").onclick=clearAll;
     document.getElementById("file").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{input.value=await file.text();renderOutput("");validate();}catch(err){setMessage("Could not read the selected file.",true)}e.target.value=""};
-    input.addEventListener("input",updateCounts);input.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();const start=input.selectionStart,end=input.selectionEnd;input.setRangeText("\t",start,end,"end");updateCounts()}});indent.addEventListener("change",()=>{input.style.tabSize=indent.value==="tab"?"4":indent.value;output.style.tabSize=input.style.tabSize});updateCounts();
+    function inputChanged(){
+      if(outputText)renderOutput("");else updateCounts();
+      message.textContent="";
+    }
+    input.addEventListener("input",inputChanged);
+    input.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();const start=input.selectionStart,end=input.selectionEnd;input.setRangeText("\t",start,end,"end");inputChanged()}});indent.addEventListener("change",()=>{input.style.tabSize=indent.value==="tab"?"4":indent.value;output.style.tabSize=input.style.tabSize});updateCounts();
   </script>
 </body>
 </html>
-
